@@ -8,7 +8,7 @@ answer **using only those passages**, shows the **source document, page number a
 claim, replies **"Not found in the documents"** when the corpus does not cover the question, and runs an
 independent check that labels each answer **Supported** or **Not fully supported**.
 
-> Status: Phase 1 — project scaffolding. Features below are planned, not yet implemented.
+> Status: backend pipeline (Phases 2–7) and React UI (Phase 8) implemented; evaluation (Phase 9) next.
 
 ## Pipeline
 
@@ -35,13 +35,35 @@ storage/     runtime data: ChromaDB index and uploaded PDFs (git-ignored)
 docs/        architecture, concepts, evaluation, demo script
 ```
 
-## Setup (backend)
+## Run locally
+
+**Backend** (terminal 1):
 
 ```bash
 cd backend
 pip install -r requirements.txt
-cp .env.example .env        # then set GEMINI_API_KEY
-python -m uvicorn app.main:app --reload --port 8000
+cp .env.example .env                                      # then set GEMINI_API_KEY
+python -m app.services.ingestion_service ../data/sample_documents   # index the sample PDFs
+python -m app.services.llm_service                        # optional: check which Gemini models respond
+python -m uvicorn app.main:app --port 8000
+```
+
+**Frontend** (terminal 2):
+
+```bash
+cd frontend
+npm ci
+npm run dev        # http://localhost:5173  (proxies /api to the backend on :8000)
+```
+
+API documentation: http://localhost:8000/docs
+
+## Tests
+
+```bash
+cd backend && python -m pytest -q                 # no API key or network needed
+cd backend && RUN_LLM_TESTS=1 python -m pytest -q -k live   # optional: real Gemini calls
+cd frontend && npm run build
 ```
 
 ## AI tools used

@@ -8,7 +8,9 @@ answer **using only those passages**, shows the **source document, page number a
 claim, replies **"Not found in the documents"** when the corpus does not cover the question, and runs an
 independent check that labels each answer **Supported** or **Not fully supported**.
 
-> Status: backend pipeline (Phases 2–7) and React UI (Phase 8) implemented; evaluation (Phase 9) next.
+> Status: pipeline, React UI and evaluation complete. On 20 test questions: unanswerable questions
+> correctly declined 4/4; answer accuracy 56 % at top-k 5 and 81 % at top-k 10 — see
+> [docs/EVALUATION.md](docs/EVALUATION.md).
 
 ## Pipeline
 

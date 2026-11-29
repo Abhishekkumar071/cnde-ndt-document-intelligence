@@ -2,7 +2,8 @@
   "description": "PS-01 evaluation set: 16 answerable + 4 unanswerable questions over the 5 sample NDT documents. Expected answers and pages were checked against the extracted PDF text on 2026-11-30. Unanswerable questions were checked by searching all documents for their key terms (no hits).",
   "scoring": {
     "key_facts": "List of fact groups. Each group is a list of case-insensitive regex alternatives; a group is satisfied if any alternative occurs in the answer. An answer is correct when status is 'answered' and every group is satisfied.",
-    "expected_sources": "Pages that contain the answer. Retrieval hit@k = any expected (file, page) among the top-k retrieved chunks."
+    "expected_sources": "Pages that contain the answer. Retrieval hit@k = any expected (file, page) among the top-k retrieved chunks.",
+    "forbidden_facts": "Optional case-insensitive regexes that must NOT occur in a correct answer (content of a neighbouring NDT method misattributed to the asked one)."
   },
   "questions": [
     {
@@ -74,7 +75,9 @@
         {"file_name": "NASA_PT-TE-1425_Magnetic_Particle_Testing.pdf", "page": 3},
         {"file_name": "IAEA_TCS-26_NDT_for_Plant_Life_Assessment.pdf", "page": 20}
       ],
-      "key_facts": [["ferromagnetic"], ["demagneti"]]
+      "key_facts": [["ferromagnetic"], ["demagneti"]],
+      "forbidden_facts": ["porous", "pre- and post-cleaning", "simple to perform", "good eyesight"],
+      "notes": "forbidden_facts (added after the first k=10 run): liquid penetrant / visual inspection list items from IAEA p16-p18 that must not be attributed to MT."
     },
     {
       "id": "Q09",
@@ -104,8 +107,11 @@
       "id": "Q12",
       "question": "What minimum grades are required on NDI qualification examinations?",
       "answerable": true,
-      "expected_answer": "A composite grade of at least 80 percent, with no individual examination below 70 percent.",
-      "expected_sources": [{"file_name": "FAA_AC_65-31B_NDI_Personnel_Qualification.pdf", "page": 12}],
+      "expected_answer": "A composite grade of at least 80 percent, with no individual examination below 70 percent. (IAEA TCS-26 p49 states the same rule for the PCN scheme.)",
+      "expected_sources": [
+        {"file_name": "FAA_AC_65-31B_NDI_Personnel_Qualification.pdf", "page": 12},
+        {"file_name": "IAEA_TCS-26_NDT_for_Plant_Life_Assessment.pdf", "page": 49}
+      ],
       "key_facts": [["80"], ["70"]]
     },
     {
@@ -131,7 +137,9 @@
       "answerable": true,
       "expected_answer": "Limited to surface-breaking discontinuities, not applicable to porous material, requires access for pre- and post-cleaning, irregular surfaces may cause non-relevant indications.",
       "expected_sources": [{"file_name": "IAEA_TCS-26_NDT_for_Plant_Life_Assessment.pdf", "page": 18}],
-      "key_facts": [["surface[- ]breaking", "surface"], ["porous"]]
+      "key_facts": [["surface[- ]breaking", "surface"], ["porous"]],
+      "forbidden_facts": ["good lighting", "good eyesight", "ferromagnetic"],
+      "notes": "forbidden_facts (added after the first k=10 run): visual inspection / MT list items that must not be attributed to liquid penetrant."
     },
     {
       "id": "Q16",

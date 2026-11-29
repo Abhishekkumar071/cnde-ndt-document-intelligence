@@ -21,11 +21,17 @@ def key_facts_matched(answer: str, key_facts: list[list[str]]) -> tuple[int, int
     return matched, len(key_facts)
 
 
-def is_correct_answer(status: str, answer: str, key_facts: list[list[str]]) -> bool:
+def forbidden_facts_found(answer: str, forbidden: list[str]) -> list[str]:
+    """Patterns that must NOT appear (e.g. a neighbouring method's limitations)."""
+    return [f for f in forbidden if re.search(f, answer, re.IGNORECASE)]
+
+
+def is_correct_answer(status: str, answer: str, key_facts: list[list[str]], forbidden: list[str] = ()) -> bool:
+    """Correct = answered, every key-fact group present, and no forbidden (misattributed) fact."""
     if status != "answered":
         return False
     matched, total = key_facts_matched(answer, key_facts)
-    return matched == total
+    return matched == total and not forbidden_facts_found(answer, list(forbidden))
 
 
 def first_hit_rank(retrieved: list[tuple[str, int]], expected: list[dict]) -> int | None:

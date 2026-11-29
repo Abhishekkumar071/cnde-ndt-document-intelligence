@@ -101,6 +101,15 @@ def test_label_variants_are_normalized():
     assert [s.label for s in sources] == ["S3", "S1"]
 
 
+def test_grouped_citations_are_split_into_canonical_labels():
+    # Observed from gemini-3.5-flash-lite: "[S1, S2, S3]" in a single bracket.
+    draft = AnswerDraft(status="answered", answer="Three levels exist [S1, S2; S9]. Level 3 approves [S3].", cited_sources=[])
+    answer, sources, warnings = map_citations(draft, CHUNKS)
+    assert answer == "Three levels exist [S1][S2]. Level 3 approves [S3]."
+    assert [s.label for s in sources] == ["S1", "S2", "S3"]
+    assert any("[S9]" in w for w in warnings)
+
+
 def test_answer_without_citations_is_flagged():
     _, sources, warnings = map_citations(AnswerDraft(status="answered", answer="Trust me.", cited_sources=[]), CHUNKS)
     assert sources == [] and "no valid source citation" in warnings[0]

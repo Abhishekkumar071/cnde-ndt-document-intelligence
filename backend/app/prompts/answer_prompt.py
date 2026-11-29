@@ -34,15 +34,20 @@ def source_label(rank: int) -> str:
     return f"S{rank}"
 
 
-def build_answer_prompt(question: str, chunks: list[RetrievedChunk]) -> str:
-    passages = "\n\n".join(
+def format_passages(chunks: list[RetrievedChunk]) -> str:
+    """Passages as tagged blocks; shared by the answer and verification prompts so both
+    see identical labels and text."""
+    return "\n\n".join(
         f'<passage id="{source_label(c.rank)}" file="{c.file_name}" page="{c.page_number}">\n'
         f"{c.text}\n</passage>"
         for c in chunks
     )
+
+
+def build_answer_prompt(question: str, chunks: list[RetrievedChunk]) -> str:
     return (
         "SOURCE PASSAGES\n\n"
-        f"{passages}\n\n"
+        f"{format_passages(chunks)}\n\n"
         "QUESTION\n"
         f"{question}\n\n"
         'Return JSON with: status ("answered" or "not_found"), answer (with inline [S#] citations), '

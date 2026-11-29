@@ -8,8 +8,11 @@ embedder), so no route ever constructs its own dependencies.
 from functools import lru_cache
 
 from app.core.config import get_settings
+from app.core.exceptions import LLMServiceError
 from app.services.embedding_service import EmbeddingService
 from app.services.ingestion_service import IngestionService
+from app.services.llm_service import GeminiLLM, LLMService
+from app.services.qa_service import QAService
 from app.services.retrieval_service import RetrievalService
 from app.services.vector_store import VectorStore, create_persistent_client
 
@@ -46,3 +49,24 @@ def get_retrieval_service() -> RetrievalService:
         top_k=s.top_k,
         min_similarity=s.retrieval_min_similarity,
     )
+
+
+@lru_cache
+def get_llm_service() -> LLMService:
+    s = get_settings()
+    if s.llm_provider != "gemini":
+        raise LLMServiceError(f"Unsupported LLM_PROVIDER '{s.llm_provider}' (supported: gemini)")
+    return GeminiLLM(
+        api_key=s.gemini_api_key,
+        model=s.llm_model,
+        fallback_models=s.llm_fallback_model_list,
+        temperature=s.llm_temperature,
+        thinking_level=s.llm_thinking_level,
+        timeout_s=s.llm_timeout_s,
+        max_retries=s.llm_max_retries,
+    )
+
+
+@lru_cache
+def get_qa_service() -> QAService:
+    return QAService(retrieval=get_retrieval_service(), llm=get_llm_service())

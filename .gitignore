@@ -28,3 +28,6 @@ evaluation/results/*
 Thumbs.db
 .vscode/
 .idea/
+.env
+# --- CI artifacts ---
+pytest-report.xml

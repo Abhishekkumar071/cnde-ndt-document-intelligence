@@ -2,25 +2,13 @@
 
 from pathlib import Path
 
-import pymupdf
 import pytest
 
 from app.core.exceptions import DocumentProcessingError
 from app.services.pdf_service import compute_doc_id, extract_pages, normalize_text
+from tests.helpers import make_pdf
 
 SAMPLE_DIR = Path(__file__).resolve().parents[2] / "data" / "sample_documents"
-
-
-def make_pdf(page_texts: list[str]) -> bytes:
-    """Build a PDF in memory; an empty string produces a blank page."""
-    doc = pymupdf.open()
-    for text in page_texts:
-        page = doc.new_page()
-        if text:
-            page.insert_textbox(pymupdf.Rect(50, 50, 550, 800), text, fontsize=11)
-    data = doc.tobytes()
-    doc.close()
-    return data
 
 
 # --- normalize_text ---------------------------------------------------------------

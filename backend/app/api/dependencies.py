@@ -10,6 +10,7 @@ from functools import lru_cache
 from app.core.config import get_settings
 from app.services.embedding_service import EmbeddingService
 from app.services.ingestion_service import IngestionService
+from app.services.retrieval_service import RetrievalService
 from app.services.vector_store import VectorStore, create_persistent_client
 
 
@@ -33,4 +34,15 @@ def get_ingestion_service() -> IngestionService:
         chunk_size=s.chunk_size,
         chunk_overlap=s.chunk_overlap,
         upload_dir=s.upload_dir,
+    )
+
+
+@lru_cache
+def get_retrieval_service() -> RetrievalService:
+    s = get_settings()
+    return RetrievalService(
+        embedder=get_embedding_service(),
+        store=get_vector_store(),
+        top_k=s.top_k,
+        min_similarity=s.retrieval_min_similarity,
     )

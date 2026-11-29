@@ -50,6 +50,7 @@ class Settings(BaseSettings):
 
     # API — comma-separated list of allowed frontend origins
     cors_origins: str = "http://localhost:5173"
+    max_upload_mb: int = Field(default=25, gt=0)
 
     @model_validator(mode="after")
     def _validate(self) -> "Settings":

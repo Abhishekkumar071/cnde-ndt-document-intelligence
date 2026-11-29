@@ -1,0 +1,22 @@
+# Pinned to the versions verified working on the development machine (Python 3.11).
+
+# API layer
+fastapi==0.142.2
+uvicorn==0.54.0
+python-multipart==0.0.32        # required by FastAPI for PDF file uploads
+pydantic==2.12.5
+pydantic-settings==2.15.0       # typed config loaded from environment / .env
+
+# PDF extraction
+pymupdf==2.1
+
+# Embeddings + vector store
+sentence-transformers==5.2.3
+chromadb==1.5.4
+
+# LLM (official Google Gen AI SDK)
+google-genai==2.30.0
+
+# Testing
+pytest==9.1.1
+httpx==0.28.1                   # used by FastAPI's TestClient

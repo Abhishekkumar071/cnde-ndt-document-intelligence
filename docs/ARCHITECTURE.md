@@ -51,7 +51,8 @@ question ──► embedding_service ──► retrieval_service: top-k chunks +
 | Decision | Choice | Reason |
 |---|---|---|
 | Chunk boundaries | **Chunks never cross a page boundary** | Every chunk has exactly one page number, so citations are exact. |
-| Chunk size / overlap | 800 / 150 characters | ≈180 tokens, under all-MiniLM-L6-v2's 256-token input limit (longer text is truncated, silently losing content). Overlap keeps sentences split at a boundary retrievable. |
+| Chunk size / overlap | 800 / 150 characters | Must fit all-MiniLM-L6-v2's 256-token input limit (longer text is truncated, silently losing content). Measured on the sample corpus with the model's own tokenizer: 391 chunks, median 126 tokens, p95 172, 1 chunk over 256 (277, a table-of-contents page). Overlap keeps sentences split at a boundary retrievable. |
+| Text normalization | Join visual line wraps, keep paragraphs and bullets, collapse dot leaders | Table-of-contents leaders (`......`) tokenize as one token per dot; before collapsing them, 10 TOC chunks reached up to 628 tokens. |
 | Embedding model | all-MiniLM-L6-v2 (384-d) | Fast on CPU, already cached locally, strong on semantic similarity benchmarks for its size. |
 | Similarity | Cosine on L2-normalized vectors | Measures direction (meaning), not length; for unit vectors cosine = dot product. |
 | Top-k | 5 | Enough recall for multi-part questions; few enough that the prompt stays focused. To be checked with retrieval hit-rate at k = 1, 3, 5. |

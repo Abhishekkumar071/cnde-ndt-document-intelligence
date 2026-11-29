@@ -28,9 +28,10 @@ class FakeEmbedder:
     """Deterministic bag-of-words hashing embedder: no model download, instant.
 
     Texts sharing words get similar vectors, which is enough to test ranking logic.
+    The dimension is large enough that unrelated words rarely collide in the same bucket.
     """
 
-    dimension = 64
+    dimension = 1024
 
     def embed_documents(self, texts: list[str]) -> list[list[float]]:
         return [self.embed_query(t) for t in texts]

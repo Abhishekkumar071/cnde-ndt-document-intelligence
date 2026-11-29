@@ -19,6 +19,31 @@ class ExtractedDocument(BaseModel):
     pages: list[PageText] = Field(description="Only pages that contain extractable text")
 
 
+class IngestResult(BaseModel):
+    """Returned after a PDF is uploaded and indexed."""
+
+    doc_id: str
+    file_name: str
+    page_count: int
+    pages_with_text: int
+    chunk_count: int
+    replaced_existing: bool = Field(description="True if this exact file was already indexed")
+
+
+class DocumentInfo(BaseModel):
+    """An indexed document, as listed from the vector store."""
+
+    doc_id: str
+    file_name: str
+    chunk_count: int
+    pages_indexed: list[int]
+
+
+class DocumentListResponse(BaseModel):
+    documents: list[DocumentInfo]
+    total_chunks: int
+
+
 class Chunk(BaseModel):
     chunk_id: str
     doc_id: str

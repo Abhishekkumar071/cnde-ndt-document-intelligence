@@ -39,6 +39,8 @@ question ──► embedding_service ──► retrieval_service: top-k chunks +
 | `services/chunking_service.py` | Page-aware recursive splitting with overlap. |
 | `services/embedding_service.py` | Loads the sentence-transformer once; encodes normalized vectors. |
 | `services/vector_store.py` | ChromaDB add / query / delete / list documents. |
+| `services/ingestion_service.py` | Orchestrates extract → chunk → embed → store; re-ingesting the same file replaces its chunks. CLI: `python -m app.services.ingestion_service ../data/sample_documents`. |
+| `api/dependencies.py` | Builds each service once; routes get them via `Depends`, tests override them. |
 | `services/retrieval_service.py` | Query → top-k chunks with similarity = 1 − cosine distance. |
 | `services/llm_service.py` | Gemini client (`google-genai`); provider and model from config. |
 | `services/verification_service.py` | Second-pass support check; returns label + reason. |

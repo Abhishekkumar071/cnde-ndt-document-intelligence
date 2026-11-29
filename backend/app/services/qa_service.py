@@ -5,9 +5,9 @@
       -> evidence gate: best similarity below threshold?  -> "Not found" (no LLM call)
       -> LLM with answer prompt: status + answer with [S#] labels + cited labels
       -> citation mapping: labels -> file name, page, excerpt; invalid labels removed
-      -> ChatResponse
 
-Phase 7 adds an independent verification step after generation.
+      -> VerificationService: independent claim-by-claim check -> Supported / Not fully supported
+      -> ChatResponse
 """
 
 import re
@@ -18,15 +18,27 @@ from app.schemas.chat import NOT_FOUND_MESSAGE, AnswerDraft, ChatResponse, Sourc
 from app.schemas.retrieval import RetrievalResult, RetrievedChunk
 from app.services.llm_service import LLMService
 from app.services.retrieval_service import RetrievalService
+from app.services.verification_service import VerificationService
 
 _LABEL_IN_TEXT = re.compile(r"\[\s*S(\d+)\s*\]", re.IGNORECASE)
+# Grouped citations the model sometimes writes: "[S1, S2]", "[S1; S3]", "[S1,2]".
+_GROUPED_LABELS = re.compile(r"\[\s*S\d+(?:\s*[,;]\s*S?\d+)+\s*\]", re.IGNORECASE)
+
+
+def _split_grouped_citations(text: str) -> str:
+    """'[S1, S2]' -> '[S1][S2]' so every citation has one canonical form."""
+    return _GROUPED_LABELS.sub(
+        lambda m: "".join(f"[S{n}]" for n in re.findall(r"\d+", m.group(0))), text
+    )
 _LABEL = re.compile(r"^\[?\s*S(\d+)\s*\]?$", re.IGNORECASE)
 
 
 class QAService:
-    def __init__(self, retrieval: RetrievalService, llm: LLMService):
+    def __init__(self, retrieval: RetrievalService, llm: LLMService, verifier: VerificationService | None = None):
+        """``verifier=None`` disables verification (only used to unit-test generation alone)."""
         self.retrieval = retrieval
         self.llm = llm
+        self.verifier = verifier
 
     def answer(self, question: str, top_k: int | None = None) -> ChatResponse:
         started = time.perf_counter()
@@ -48,16 +60,24 @@ class QAService:
             )
 
         answer, sources, warnings = map_citations(draft, retrieved.chunks)
+        verification = (
+            self.verifier.verify(retrieved.query, answer, retrieved.chunks, has_citations=bool(sources))
+            if self.verifier
+            else None
+        )
         return ChatResponse(
             question=retrieved.query,
             status="answered",
             answer=answer,
+            verification=verification,
             sources=sources,
             retrieved=retrieved.chunks,
             best_similarity=retrieved.best_similarity,
             model=result.model,
             warnings=warnings,
-            timings=_timings(started, retrieval_ms, result.latency_ms),
+            timings=_timings(
+                started, retrieval_ms, result.latency_ms, verification.latency_ms if verification else None
+            ),
         )
 
     @staticmethod
@@ -97,7 +117,7 @@ def map_citations(
         warnings.append(f"Removed citation [{label}]: no such source passage")
         return ""
 
-    answer = _LABEL_IN_TEXT.sub(replace, draft.answer)
+    answer = _LABEL_IN_TEXT.sub(replace, _split_grouped_citations(draft.answer))
     answer = re.sub(r"[ \t]+([.,;:])", r"\1", re.sub(r"[ \t]{2,}", " ", answer)).strip()
 
     # Order: first appearance in the answer text, then any extra labels the model listed.
@@ -128,9 +148,12 @@ def map_citations(
     return answer, sources, warnings
 
 
-def _timings(started: float, retrieval_ms: float, generation_ms: float | None) -> Timings:
+def _timings(
+    started: float, retrieval_ms: float, generation_ms: float | None, verification_ms: float | None = None
+) -> Timings:
     return Timings(
         retrieval_ms=retrieval_ms,
         generation_ms=generation_ms,
+        verification_ms=verification_ms,
         total_ms=round((time.perf_counter() - started) * 1000, 1),
     )

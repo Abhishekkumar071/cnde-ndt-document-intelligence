@@ -14,6 +14,7 @@ from app.services.ingestion_service import IngestionService
 from app.services.llm_service import GeminiLLM, LLMService
 from app.services.qa_service import QAService
 from app.services.retrieval_service import RetrievalService
+from app.services.verification_service import VerificationService
 from app.services.vector_store import VectorStore, create_persistent_client
 
 
@@ -51,14 +52,13 @@ def get_retrieval_service() -> RetrievalService:
     )
 
 
-@lru_cache
-def get_llm_service() -> LLMService:
+def _build_llm(model: str) -> LLMService:
     s = get_settings()
     if s.llm_provider != "gemini":
         raise LLMServiceError(f"Unsupported LLM_PROVIDER '{s.llm_provider}' (supported: gemini)")
     return GeminiLLM(
         api_key=s.gemini_api_key,
-        model=s.llm_model,
+        model=model,
         fallback_models=s.llm_fallback_model_list,
         temperature=s.llm_temperature,
         thinking_level=s.llm_thinking_level,
@@ -68,5 +68,18 @@ def get_llm_service() -> LLMService:
 
 
 @lru_cache
+def get_llm_service() -> LLMService:
+    return _build_llm(get_settings().llm_model)
+
+
+@lru_cache
+def get_verification_service() -> VerificationService:
+    s = get_settings()
+    return VerificationService(_build_llm(s.llm_verifier_model or s.llm_model))
+
+
+@lru_cache
 def get_qa_service() -> QAService:
-    return QAService(retrieval=get_retrieval_service(), llm=get_llm_service())
+    return QAService(
+        retrieval=get_retrieval_service(), llm=get_llm_service(), verifier=get_verification_service()
+    )

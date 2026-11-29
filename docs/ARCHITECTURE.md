@@ -44,7 +44,7 @@ question ──► embedding_service ──► retrieval_service: top-k chunks +
 | `services/retrieval_service.py` | Query → top-k chunks with similarity = 1 − cosine distance, plus the evidence gate. Exposed for inspection at `POST /api/retrieve`. |
 | `services/llm_service.py` | Gemini client (`google-genai`): JSON-schema output, SDK retries on 429/5xx, model fallback chain. `python -m app.services.llm_service` pings each configured model. |
 | `services/qa_service.py` | Pipeline: retrieve → gate → grounded generation → citation mapping. Exposed at `POST /api/chat`. |
-| `services/verification_service.py` | Second-pass support check; returns label + reason. |
+| `services/verification_service.py` | Independent LLM judge (per-claim verdict + exact evidence quote), then deterministic evidence check and label rule. Fails closed. |
 | `prompts/` | Answer and verification prompt templates. |
 | `schemas/` | Pydantic API contract (documents, chat request/response). |
 | `api/routes/` | `health`, `documents` (upload/list/delete), `chat` (ask). Thin layer only. |
@@ -108,7 +108,40 @@ and the LLM correctly answers `not_found`. A paraphrase ranks the same chunk 1st
 similarity alone cannot separate these near-ties; hybrid BM25 + semantic retrieval
 (PS-01 stretch goal) is the candidate fix.
 
-## 7. Evaluation plan (Phase 9)
+## 7. Verification (Phase 7)
+
+```
+answer + retrieved passages
+  -> LLM judge (separate prompt, never sees the generation prompt):
+       split into atomic claims; per claim: verdict, passage label, exact evidence quote
+  -> deterministic evidence check (no LLM):
+       normalized quote must occur in the named passage (or another retrieved one);
+       otherwise the claim is counted as unsupported, whatever the judge said
+  -> deterministic label rule:
+       Supported            <=> >= 1 claim, all claims supported with verified evidence,
+                                and the answer cites >= 1 source
+       Not fully supported  otherwise (including any verifier error: fail closed)
+```
+
+| Decision | Reason |
+|---|---|
+| Claim-level judging, not one overall yes/no | One unsupported detail in a long answer is otherwise easy to miss; the UI can show *which* claim failed. |
+| Judge must quote evidence; backend checks the quote | Turns "the judge says so" into something checkable: a hallucinated quote is caught by string matching. |
+| Label decided by a rule in code | Reproducible and explainable; the LLM only supplies per-claim evidence. |
+| Similarity is not used to approve | High similarity means "same topic", not "this fact is stated" (see §5). |
+| Optional separate judge model (`LLM_VERIFIER_MODEL`) | A different model reduces shared blind spots between generator and judge. |
+| Not run on declined questions | There is no answer to verify; `verification` is `null`. |
+
+**Observed (real Gemini, `gemini-3.5-flash-lite` as generator and judge).** Real answers:
+UT methods 1/1, MT limitations 7/7, MT advantages 10/10, FAA Level 3 duties 8/8 claims →
+Supported. Hand-crafted faulty answers on the MT-limitations passages: invented "5000 amperes"
+(1/2), "inspects aluminium and titanium" (0/1), out-of-corpus history claim (1/2) → all
+Not fully supported; the correct control answer → Supported (2/2). These are spot checks,
+not an evaluation; Phase 9 measures it on the test set.
+
+**Latency:** generation ≈ 1.3–1.9 s + verification ≈ 1.6–2.3 s ≈ 3.5 s per answered question.
+
+## 8. Evaluation plan (Phase 9)
 
 `data/evaluation/questions.json`: 15–20 questions, each with expected answer, expected source
 (file + page) and an `answerable` flag; 3–5 unanswerable.

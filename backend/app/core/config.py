@@ -32,6 +32,9 @@ class Settings(BaseSettings):
     llm_model: str = "gemini-3.5-flash"
     # Tried in order when the primary model is overloaded (429/5xx) or unavailable (404).
     llm_fallback_models: str = "gemini-3.5-flash-lite,gemini-3.1-flash-lite"
+    # Model for the verification (judge) call; empty = same as LLM_MODEL. A different model
+    # makes the check more independent of the generator's own biases.
+    llm_verifier_model: str = ""
     llm_temperature: float = Field(default=0.0, ge=0.0, le=2.0)
     # Gemini 3 reasoning depth: "low" keeps answers fast for an interactive demo; "" = model default.
     llm_thinking_level: str = "low"

@@ -29,8 +29,16 @@ class Settings(BaseSettings):
     # LLM
     gemini_api_key: str = Field(default="", repr=False)  # repr=False keeps the key out of logs
     llm_provider: str = "gemini"
-    llm_model: str = "gemini-2.5-flash"
+    llm_model: str = "gemini-3.5-flash"
+    # Tried in order when the primary model is overloaded (429/5xx) or unavailable (404).
+    llm_fallback_models: str = "gemini-3.5-flash-lite,gemini-3.1-flash-lite"
     llm_temperature: float = Field(default=0.0, ge=0.0, le=2.0)
+    # Gemini 3 reasoning depth: "low" keeps answers fast for an interactive demo; "" = model default.
+    llm_thinking_level: str = "low"
+    # Per attempt. Normal answers take 2-8 s; an overloaded model should hand over to the
+    # fallback quickly instead of blocking the user for minutes.
+    llm_timeout_s: float = Field(default=20.0, gt=0)
+    llm_max_retries: int = Field(default=2, ge=1, le=10)
 
     # Embeddings
     embedding_model: str = "sentence-transformers/all-MiniLM-L6-v2"
@@ -65,6 +73,10 @@ class Settings(BaseSettings):
     @property
     def cors_origin_list(self) -> list[str]:
         return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
+
+    @property
+    def llm_fallback_model_list(self) -> list[str]:
+        return [m.strip() for m in self.llm_fallback_models.split(",") if m.strip()]
 
     @property
     def llm_configured(self) -> bool:

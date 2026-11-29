@@ -41,7 +41,7 @@ question ──► embedding_service ──► retrieval_service: top-k chunks +
 | `services/vector_store.py` | ChromaDB add / query / delete / list documents. |
 | `services/ingestion_service.py` | Orchestrates extract → chunk → embed → store; re-ingesting the same file replaces its chunks. CLI: `python -m app.services.ingestion_service ../data/sample_documents`. |
 | `api/dependencies.py` | Builds each service once; routes get them via `Depends`, tests override them. |
-| `services/retrieval_service.py` | Query → top-k chunks with similarity = 1 − cosine distance. |
+| `services/retrieval_service.py` | Query → top-k chunks with similarity = 1 − cosine distance, plus the evidence gate. Exposed for inspection at `POST /api/retrieve`. |
 | `services/llm_service.py` | Gemini client (`google-genai`); provider and model from config. |
 | `services/verification_service.py` | Second-pass support check; returns label + reason. |
 | `prompts/` | Answer and verification prompt templates. |
@@ -64,7 +64,27 @@ question ──► embedding_service ──► retrieval_service: top-k chunks +
 | Citations | Passages labelled `[S1]..[Sk]`; backend maps labels → file + page | The LLM never writes file names or page numbers itself, so it cannot invent them. Unknown labels are dropped. |
 | LLM settings | temperature 0, JSON output for verification | Reproducible evaluation runs. |
 
-## 5. Evaluation plan (Phase 9)
+## 5. Retrieval behaviour observed (Phase 5, real model)
+
+Measured with all-MiniLM-L6-v2, chunk 800/150, top-k 5. Locked in by `tests/test_retrieval.py`.
+
+| Question type | Example | Best similarity | Gate (≥ 0.30) |
+|---|---|---|---|
+| Answerable | "What are the certification levels for NDI personnel?" | 0.66 – 0.75 | pass; correct document ranked 1st in all 4 test questions |
+| Off-topic | "What is the capital of France?" | 0.05 – 0.16 | **decline** without calling the LLM |
+| In-domain, unanswerable | "Recommended eddy current frequency for titanium?" | 0.42 | pass — **the gate cannot catch this**; the LLM refusal and verification steps must |
+
+**Known limitations**
+
+- *Defining page not always ranked first.* The three UT methods are listed on page 1 of
+  PT-TE-1422, which ranks 3rd (behind pages 2–3, which discuss the same methods). Top-k = 5
+  keeps it in the context.
+- *A list can lose its heading.* For "advantages of magnetic particle testing", the top chunk
+  (IAEA TCS-26 p18) is the **liquid penetrant** advantages list; it ranks high because the chunk
+  ends with the heading "2.3 MAGNETIC PARTICLE TESTING". Possible fixes: prefix each chunk with
+  its section heading, a cross-encoder reranker, or hybrid BM25 retrieval.
+
+## 6. Evaluation plan (Phase 9)
 
 `data/evaluation/questions.json`: 15–20 questions, each with expected answer, expected source
 (file + page) and an `answerable` flag; 3–5 unanswerable.

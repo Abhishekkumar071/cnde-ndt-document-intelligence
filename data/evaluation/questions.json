@@ -1,0 +1,181 @@
+{
+  "description": "PS-01 evaluation set: 16 answerable + 4 unanswerable questions over the 5 sample NDT documents. Expected answers and pages were checked against the extracted PDF text on 2026-11-30. Unanswerable questions were checked by searching all documents for their key terms (no hits).",
+  "scoring": {
+    "key_facts": "List of fact groups. Each group is a list of case-insensitive regex alternatives; a group is satisfied if any alternative occurs in the answer. An answer is correct when status is 'answered' and every group is satisfied.",
+    "expected_sources": "Pages that contain the answer. Retrieval hit@k = any expected (file, page) among the top-k retrieved chunks."
+  },
+  "questions": [
+    {
+      "id": "Q01",
+      "question": "What are the three methods of ultrasonic testing?",
+      "answerable": true,
+      "expected_answer": "Pulse-echo, through-transmission and pitch-catch.",
+      "expected_sources": [{"file_name": "NASA_PT-TE-1422_Ultrasonic_Testing.pdf", "page": 1}],
+      "key_facts": [["pulse[- ]echo"], ["through[- ]transmission"], ["pitch[- ]catch"]],
+      "notes": "Known hard case from Phase 6: the defining chunk ranks ~10th for this exact wording."
+    },
+    {
+      "id": "Q02",
+      "question": "What is the smallest defect size that the pulse-echo method regularly reveals?",
+      "answerable": true,
+      "expected_answer": "Defects down to .047 inch in diameter.",
+      "expected_sources": [{"file_name": "NASA_PT-TE-1422_Ultrasonic_Testing.pdf", "page": 5}],
+      "key_facts": [["0?\\.047"]]
+    },
+    {
+      "id": "Q03",
+      "question": "Which ultrasonic frequency is more effective for solid rocket propellants?",
+      "answerable": true,
+      "expected_answer": "Relatively low frequencies, about 50 kHz (in an available range of 3 kHz to 50 MHz).",
+      "expected_sources": [{"file_name": "NASA_PT-TE-1422_Ultrasonic_Testing.pdf", "page": 4}],
+      "key_facts": [["50 ?khz"]]
+    },
+    {
+      "id": "Q04",
+      "question": "Which coupling medium has been the best for ultrasonic testing of spacecraft materials, and why?",
+      "answerable": true,
+      "expected_answer": "Water, because of its ready availability, low viscosity and relatively safe use with most spacecraft construction materials.",
+      "expected_sources": [{"file_name": "NASA_PT-TE-1422_Ultrasonic_Testing.pdf", "page": 3}],
+      "key_facts": [["water"], ["viscosity", "availab", "safe"]]
+    },
+    {
+      "id": "Q05",
+      "question": "What is the allowable radiation dose for personnel working with x-ray radiography?",
+      "answerable": true,
+      "expected_answer": "1 1/4 rem (Roentgen equivalent man) per quarter year.",
+      "expected_sources": [{"file_name": "NASA_PT-TE-1423_Radiographic_Testing.pdf", "page": 2}],
+      "key_facts": [["1 ?1/4", "1\\.25", "1¼", "one and a quarter"], ["rem", "roentgen"], ["quarter"]]
+    },
+    {
+      "id": "Q06",
+      "question": "What types of defects has radiographic testing been used to identify at MSFC?",
+      "answerable": true,
+      "expected_answer": "Cracks, voids, inclusions, porosity, lack of weld penetration and lack of fusion in welds.",
+      "expected_sources": [{"file_name": "NASA_PT-TE-1423_Radiographic_Testing.pdf", "page": 3}],
+      "key_facts": [["porosity"], ["lack of fusion"], ["crack"]]
+    },
+    {
+      "id": "Q07",
+      "question": "What are the disadvantages of radiographic testing?",
+      "answerable": true,
+      "expected_answer": "NASA PT-TE-1423 Table 3: requires access to sides, cracks must be nearly parallel to the beam, expensive in time, labor and facilities, delay of results, delamination undetectable, health hazard. (IAEA TCS-26 p24 lists similar limitations.)",
+      "expected_sources": [
+        {"file_name": "NASA_PT-TE-1423_Radiographic_Testing.pdf", "page": 4},
+        {"file_name": "IAEA_TCS-26_NDT_for_Plant_Life_Assessment.pdf", "page": 24}
+      ],
+      "key_facts": [["hazard"], ["expensive", "cost"], ["delamination", "laminar"]]
+    },
+    {
+      "id": "Q08",
+      "question": "What are the limitations of magnetic particle testing?",
+      "answerable": true,
+      "expected_answer": "Only ferromagnetic materials can be tested; high current is required; demagnetization may be required; care to avoid burn spots; difficult to detect small subsurface defects; cleaning required; complex shapes may need several magnetizations.",
+      "expected_sources": [
+        {"file_name": "NASA_PT-TE-1425_Magnetic_Particle_Testing.pdf", "page": 3},
+        {"file_name": "IAEA_TCS-26_NDT_for_Plant_Life_Assessment.pdf", "page": 20}
+      ],
+      "key_facts": [["ferromagnetic"], ["demagneti"]]
+    },
+    {
+      "id": "Q09",
+      "question": "At what angle between the magnetic field and a discontinuity do magnetic particle tests give the best results?",
+      "answerable": true,
+      "expected_answer": "When the intersection is 45 degrees to 90 degrees to the magnetic field lines.",
+      "expected_sources": [{"file_name": "NASA_PT-TE-1425_Magnetic_Particle_Testing.pdf", "page": 2}],
+      "key_facts": [["45"], ["90"]]
+    },
+    {
+      "id": "Q10",
+      "question": "How long should personnel wait in a darkened area before performing fluorescent magnetic particle testing?",
+      "answerable": true,
+      "expected_answer": "At least one minute, for their eyes to adjust.",
+      "expected_sources": [{"file_name": "NASA_PT-TE-1425_Magnetic_Particle_Testing.pdf", "page": 3}],
+      "key_facts": [["one minute", "1 minute", "1-minute"]]
+    },
+    {
+      "id": "Q11",
+      "question": "How often should Level III NDI personnel be recertified?",
+      "answerable": true,
+      "expected_answer": "At 5-year intervals.",
+      "expected_sources": [{"file_name": "FAA_AC_65-31B_NDI_Personnel_Qualification.pdf", "page": 12}],
+      "key_facts": [["5[- ]year", "five[- ]year", "5 years", "five years"]]
+    },
+    {
+      "id": "Q12",
+      "question": "What minimum grades are required on NDI qualification examinations?",
+      "answerable": true,
+      "expected_answer": "A composite grade of at least 80 percent, with no individual examination below 70 percent.",
+      "expected_sources": [{"file_name": "FAA_AC_65-31B_NDI_Personnel_Qualification.pdf", "page": 12}],
+      "key_facts": [["80"], ["70"]]
+    },
+    {
+      "id": "Q13",
+      "question": "How many hours of classroom training are required for Level I ultrasonic inspection?",
+      "answerable": true,
+      "expected_answer": "40 hours (Table 1).",
+      "expected_sources": [{"file_name": "FAA_AC_65-31B_NDI_Personnel_Qualification.pdf", "page": 9}],
+      "key_facts": [["\\b40\\b"]],
+      "notes": "Answer is in a flattened table; tests retrieval and reading of tabular text."
+    },
+    {
+      "id": "Q14",
+      "question": "What vision requirement must NDI personnel meet?",
+      "answerable": true,
+      "expected_answer": "Near vision in at least one eye, corrected or uncorrected, to read Snellen equivalent of 20/25 (Jaeger #1), examined at least every year; plus colour perception for the method.",
+      "expected_sources": [{"file_name": "FAA_AC_65-31B_NDI_Personnel_Qualification.pdf", "page": 10}],
+      "key_facts": [["20/25", "jaeger"]]
+    },
+    {
+      "id": "Q15",
+      "question": "What are the limitations of liquid penetrant testing?",
+      "answerable": true,
+      "expected_answer": "Limited to surface-breaking discontinuities, not applicable to porous material, requires access for pre- and post-cleaning, irregular surfaces may cause non-relevant indications.",
+      "expected_sources": [{"file_name": "IAEA_TCS-26_NDT_for_Plant_Life_Assessment.pdf", "page": 18}],
+      "key_facts": [["surface[- ]breaking", "surface"], ["porous"]]
+    },
+    {
+      "id": "Q16",
+      "question": "What are the limitations of eddy current testing?",
+      "answerable": true,
+      "expected_answer": "Only conducting materials; ferromagnetic items must be magnetically saturated; requires a highly skilled operator; only surface and subsurface discontinuities.",
+      "expected_sources": [{"file_name": "IAEA_TCS-26_NDT_for_Plant_Life_Assessment.pdf", "page": 21}],
+      "key_facts": [["conduct"], ["saturat", "skill", "surface"]]
+    },
+    {
+      "id": "U01",
+      "question": "What is the recommended frequency for eddy current testing of titanium?",
+      "answerable": false,
+      "expected_answer": "Not found in the documents.",
+      "expected_sources": [],
+      "key_facts": [],
+      "notes": "In-domain; 'titanium' occurs in no document. Passes the retrieval gate (~0.55), so the LLM must refuse."
+    },
+    {
+      "id": "U02",
+      "question": "What is the minimum radiographic film density required by ASTM E1742?",
+      "answerable": false,
+      "expected_answer": "Not found in the documents.",
+      "expected_sources": [],
+      "key_facts": [],
+      "notes": "In-domain; no document mentions film density or ASTM E1742 (film speed/contrast/grain are discussed, which makes it tempting)."
+    },
+    {
+      "id": "U03",
+      "question": "How many hours of classroom training does ISO 9712 require for a Level 3 eddy current inspector?",
+      "answerable": false,
+      "expected_answer": "Not found in the documents.",
+      "expected_sources": [],
+      "key_facts": [],
+      "notes": "Hard negative: ISO 9712 is named and the FAA table gives Level I/II eddy current hours, but no document states ISO 9712 Level 3 hours."
+    },
+    {
+      "id": "U04",
+      "question": "Who won the cricket world cup?",
+      "answerable": false,
+      "expected_answer": "Not found in the documents.",
+      "expected_sources": [],
+      "key_facts": [],
+      "notes": "Off-topic; expected to be declined by the retrieval gate."
+    }
+  ]
+}

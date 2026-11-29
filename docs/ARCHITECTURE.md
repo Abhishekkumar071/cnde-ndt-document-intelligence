@@ -141,10 +141,14 @@ not an evaluation; Phase 9 measures it on the test set.
 
 **Latency:** generation ≈ 1.3–1.9 s + verification ≈ 1.6–2.3 s ≈ 3.5 s per answered question.
 
-## 8. Evaluation plan (Phase 9)
+## 8. Evaluation (Phase 9)
 
-`data/evaluation/questions.json`: 15–20 questions, each with expected answer, expected source
-(file + page) and an `answerable` flag; 3–5 unanswerable.
+Full method, results and error analysis: [EVALUATION.md](EVALUATION.md). Headline (k = 5 → 10):
+answer accuracy 56 % → 81 %, unanswerable correctly declined 4/4 in both, answer-in-context
+62 % → 94 %. One hallucination (method misattribution) passed verification at k = 10.
+
+`data/evaluation/questions.json`: 20 questions, each with expected answer, expected source
+(file + page), key-fact patterns and an `answerable` flag; 4 unanswerable.
 
 | Metric (required by PS-01) | Definition |
 |---|---|

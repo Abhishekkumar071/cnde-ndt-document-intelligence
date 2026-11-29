@@ -42,7 +42,8 @@ question ──► embedding_service ──► retrieval_service: top-k chunks +
 | `services/ingestion_service.py` | Orchestrates extract → chunk → embed → store; re-ingesting the same file replaces its chunks. CLI: `python -m app.services.ingestion_service ../data/sample_documents`. |
 | `api/dependencies.py` | Builds each service once; routes get them via `Depends`, tests override them. |
 | `services/retrieval_service.py` | Query → top-k chunks with similarity = 1 − cosine distance, plus the evidence gate. Exposed for inspection at `POST /api/retrieve`. |
-| `services/llm_service.py` | Gemini client (`google-genai`); provider and model from config. |
+| `services/llm_service.py` | Gemini client (`google-genai`): JSON-schema output, SDK retries on 429/5xx, model fallback chain. `python -m app.services.llm_service` pings each configured model. |
+| `services/qa_service.py` | Pipeline: retrieve → gate → grounded generation → citation mapping. Exposed at `POST /api/chat`. |
 | `services/verification_service.py` | Second-pass support check; returns label + reason. |
 | `prompts/` | Answer and verification prompt templates. |
 | `schemas/` | Pydantic API contract (documents, chat request/response). |
@@ -84,7 +85,30 @@ Measured with all-MiniLM-L6-v2, chunk 800/150, top-k 5. Locked in by `tests/test
   ends with the heading "2.3 MAGNETIC PARTICLE TESTING". Possible fixes: prefix each chunk with
   its section heading, a cross-encoder reranker, or hybrid BM25 retrieval.
 
-## 6. Evaluation plan (Phase 9)
+## 6. Grounded generation (Phase 6)
+
+| Decision | Choice | Reason |
+|---|---|---|
+| Model | `gemini-3.5-flash`, `thinking_level=low`, temperature 0 | `gemini-2.5-flash` returns 404 for new API users (verified 2026-11-30). 3.5-flash answered in 1.6–2.6 s with correct citations. |
+| Fallbacks | `gemini-3.5-flash-lite`, `gemini-3.1-flash-lite` | During testing (01:30 IST) most models returned 503/504 under load; 20 s timeout × 2 attempts bounds the wait before switching model. |
+| Output format | JSON schema `{status, answer, cited_sources}` enforced by Gemini | Machine-readable; `not_found` is a first-class status, so refusing is as easy as answering. |
+| Citations | Model writes `[S#]` only; backend maps to file/page and deletes unknown labels | The model cannot invent a file name or page number. |
+| Prompt injection | Passages wrapped in `<passage>` tags and declared "data, not instructions" | Document text cannot override the rules. |
+
+**Observed end to end (5 documents, real Gemini):** paraphrased UT-methods question answered
+with NASA 1422 p1; MT limitations answered from NASA 1425 p3; eddy-current/titanium (passes the
+retrieval gate at 0.556) declined by the LLM; off-topic declined by the gate in 0.1 s. The MT
+"advantages" question — whose top chunk is the *penetrant* list (§5) — was answered from the
+correct MT passage, i.e. prompt rule 3 worked.
+
+**Known limitation — retrieval recall drives false refusals.** For the exact wording "What are
+the three methods of ultrasonic testing?", the chunk that names them (NASA 1422 p1, c1) ranks
+10th (similarity 0.6325; ranks 1–10 lie within 0.63–0.67), so it is not in the top-5 context
+and the LLM correctly answers `not_found`. A paraphrase ranks the same chunk 1st. Dense
+similarity alone cannot separate these near-ties; hybrid BM25 + semantic retrieval
+(PS-01 stretch goal) is the candidate fix.
+
+## 7. Evaluation plan (Phase 9)
 
 `data/evaluation/questions.json`: 15–20 questions, each with expected answer, expected source
 (file + page) and an `answerable` flag; 3–5 unanswerable.

@@ -17,7 +17,7 @@ def ctx(tmp_path):
     store = make_memory_store()
     ingestion = IngestionService(FakeEmbedder(), store, chunk_size=300, chunk_overlap=50, upload_dir=tmp_path)
     app = create_app()
-    app.dependency_overrides[get_settings] = lambda: Settings(_env_file=None, max_upload_mb=1)
+    app.dependency_overrides[get_settings] = lambda: Settings(_env_file=None, max_upload_mb=1, upload_dir=tmp_path)
     app.dependency_overrides[get_vector_store] = lambda: store
     app.dependency_overrides[get_ingestion_service] = lambda: ingestion
     return TestClient(app), store, tmp_path
@@ -77,6 +77,23 @@ def test_empty_and_oversized_uploads_are_rejected(ctx):
     client, _, _ = ctx
     assert upload(client, data=b"").status_code == 400
     assert upload(client, data=b"0" * (1024 * 1024 + 1)).status_code == 413
+
+
+def test_original_pdf_is_served_inline_for_citation_links(ctx):
+    client, _, _ = ctx
+    doc_id = upload(client).json()["doc_id"]
+    resp = client.get(f"/api/documents/{doc_id}/file")
+    assert resp.status_code == 200
+    assert resp.headers["content-type"] == "application/pdf"
+    assert resp.headers["content-disposition"].startswith("inline")
+    assert "ut_guide.pdf" in resp.headers["content-disposition"]
+    assert resp.content == PDF
+
+
+@pytest.mark.parametrize("doc_id", ["0123456789abcdef", "..%2F..%2Fsecrets", "not-a-hash"])
+def test_unknown_or_malformed_file_ids_return_404(ctx, doc_id):
+    client, _, _ = ctx
+    assert client.get(f"/api/documents/{doc_id}/file").status_code == 404
 
 
 def test_delete_removes_document_and_stored_file(ctx):

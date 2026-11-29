@@ -6,7 +6,10 @@ FastAPI runs sync endpoints in a worker thread so the event loop stays responsiv
 
 from pathlib import PurePath
 
+import re
+
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from fastapi.responses import FileResponse
 
 from app.api.dependencies import get_ingestion_service, get_vector_store
 from app.core.config import Settings, get_settings
@@ -41,6 +44,24 @@ def upload_document(
 @router.get("", response_model=DocumentListResponse)
 def list_documents(store: VectorStore = Depends(get_vector_store)) -> DocumentListResponse:
     return DocumentListResponse(documents=store.list_documents(), total_chunks=store.count())
+
+
+@router.get("/{doc_id}/file", response_class=FileResponse)
+def get_document_file(
+    doc_id: str,
+    settings: Settings = Depends(get_settings),
+    store: VectorStore = Depends(get_vector_store),
+) -> FileResponse:
+    """Serve the original PDF so the UI can open a cited page (append ``#page=N``)."""
+    if not re.fullmatch(r"[0-9a-f]{16}", doc_id):  # doc IDs are content hashes; blocks path tricks
+        raise DocumentNotFoundError(f"No indexed document with id '{doc_id}'")
+    path = settings.upload_dir / f"{doc_id}.pdf"
+    if not path.is_file():
+        raise DocumentNotFoundError(f"Original file for document '{doc_id}' is not stored")
+    file_name = next((d.file_name for d in store.list_documents() if d.doc_id == doc_id), path.name)
+    return FileResponse(
+        path, media_type="application/pdf", filename=file_name, content_disposition_type="inline"
+    )
 
 
 @router.delete("/{doc_id}", status_code=204)

@@ -51,7 +51,8 @@ class Settings(BaseSettings):
     chunk_overlap: int = Field(default=150, ge=0)
 
     # Retrieval
-    top_k: int = Field(default=5, ge=1, le=20)
+    # 10 chosen in Phase 9: answer-in-context 62% (k=5) -> 94% (k=10); see docs/EVALUATION.md.
+    top_k: int = Field(default=10, ge=1, le=20)
     retrieval_min_similarity: float = Field(default=0.30, ge=-1.0, le=1.0)
 
     # Storage

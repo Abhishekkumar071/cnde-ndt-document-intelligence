@@ -1,41 +1,49 @@
 # CNDE NDT Document Intelligence Assistant
 
-An AI-powered question-answering assistant for Non-Destructive Testing (NDT) documents, built for
+A question-answering assistant for Non-Destructive Testing (NDT) documents, built for
 **Problem Statement 01** of the CNDE, IIT Madras AI/ML Hackathon.
 
-Ask a question about a set of NDT PDFs. The system retrieves the most relevant passages, has an LLM
-answer **using only those passages**, shows the **source document, page number and excerpt** for every
-claim, replies **"Not found in the documents"** when the corpus does not cover the question, and runs an
-independent check that labels each answer **Supported** or **Not fully supported**.
+Ask a question about a set of NDT PDFs. The system retrieves the most relevant passages, has an
+LLM answer **using only those passages**, shows the **source file, page and excerpt** for every
+claim, replies **"Not found in the documents"** when the corpus does not cover the question, and
+runs an independent check that labels each answer **Supported** or **Not fully supported**.
 
-> Status: pipeline, React UI and evaluation complete. On 20 test questions: unanswerable questions
-> correctly declined 4/4; answer accuracy 56 % at top-k 5 and 81 % at top-k 10 — see
-> [docs/EVALUATION.md](docs/EVALUATION.md).
+## Results (20-question test set, details in [docs/EVALUATION.md](docs/EVALUATION.md))
 
-## Pipeline
+| Metric (PS-01) | top-k = 5 | top-k = 10 (default) |
+|---|---|---|
+| Answer accuracy (16 answerable) | 9/16 (56 %) | 12/16 (75 %) |
+| Unanswerable questions correctly declined | 4/4 | 4/4 |
+| Answered questions citing the right file + page | 9/9 | 15/15 |
+| Answers mixing in a neighbouring method's content | 0/9 | 2/15 |
+| Mean latency per answered question | 2.8 s | 3.1 s |
 
-```
-PDF upload → text extraction (per page) → chunking → embeddings → ChromaDB
-Question  → embed → top-k retrieval → grounded LLM answer with [S#] citations
-          → verification (Supported / Not fully supported) → answer + sources to UI
-```
+Measured with `gemini-3.5-flash-lite`, all-MiniLM-L6-v2 embeddings and 5 public NDT documents
+(96 pages, 391 chunks). The main limitation found — fixed-size chunks that separate a list from
+its section heading — is analysed in the evaluation report.
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for design decisions.
-
-## Tech stack
-
-React + Vite · FastAPI · PyMuPDF · sentence-transformers (all-MiniLM-L6-v2) · ChromaDB · Google Gemini (`google-genai`) · pytest
-
-## Repository layout
+## How it works
 
 ```
-backend/     FastAPI app: api/ routes, services/ (RAG pipeline), prompts/, schemas/, core/ config
-frontend/    React + Vite chat UI
-data/        sample_documents/ (NDT PDFs) and evaluation/ (test questions)
-evaluation/  scripts that compute the reported metrics; results/ is generated
-storage/     runtime data: ChromaDB index and uploaded PDFs (git-ignored)
-docs/        architecture, concepts, evaluation, demo script
+PDF ─► PyMuPDF text per page ─► page-aware chunks (800 chars, 150 overlap)
+    ─► all-MiniLM-L6-v2 embeddings (384-d, unit length) ─► ChromaDB (cosine, HNSW)
+
+Question ─► embed ─► top-k chunks ─► evidence gate (best similarity < 0.30 ⇒ "Not found", no LLM call)
+         ─► Gemini answers from labelled passages [S1..Sk] as JSON {status, answer, cited_sources}
+         ─► backend maps [S#] → file + page (model can't invent citations)
+         ─► Gemini judge checks each claim with an exact quote ─► quote string-checked in code
+         ─► rule: all claims supported + ≥1 citation ⇒ Supported, else Not fully supported (fail closed)
 ```
+
+| Layer | Technology |
+|---|---|
+| Frontend | React 19 + Vite 8 (chat, citation chips, source cards, claim-level verification view, PDF upload) |
+| Backend | Python 3.11, FastAPI, Pydantic |
+| PDF extraction | PyMuPDF |
+| Embeddings | sentence-transformers `all-MiniLM-L6-v2` |
+| Vector store | ChromaDB (persistent, cosine space) |
+| LLM | Google Gemini via `google-genai` (structured JSON output, retries, model fallback) |
+| Tests / CI | pytest (177 tests, no API key needed), GitHub Actions (backend tests + frontend build) |
 
 ## Run locally
 
@@ -44,9 +52,9 @@ docs/        architecture, concepts, evaluation, demo script
 ```bash
 cd backend
 pip install -r requirements.txt
-cp .env.example .env                                      # then set GEMINI_API_KEY
-python -m app.services.ingestion_service ../data/sample_documents   # index the sample PDFs
-python -m app.services.llm_service                        # optional: check which Gemini models respond
+cp .env.example .env                                               # then set GEMINI_API_KEY
+python -m app.services.ingestion_service ../data/sample_documents  # index the sample PDFs (once)
+python -m app.services.llm_service                                 # check which Gemini models respond
 python -m uvicorn app.main:app --port 8000
 ```
 
@@ -58,17 +66,45 @@ npm ci
 npm run dev        # http://localhost:5173  (proxies /api to the backend on :8000)
 ```
 
-API documentation: http://localhost:8000/docs
+Interactive API docs: http://localhost:8000/docs
 
-## Tests
+## Tests and evaluation
 
 ```bash
-cd backend && python -m pytest -q                 # no API key or network needed
-cd backend && RUN_LLM_TESTS=1 python -m pytest -q -k live   # optional: real Gemini calls
+cd backend && python -m pytest -q                          # unit + integration tests, no API key needed
+cd backend && RUN_LLM_TESTS=1 python -m pytest -q -k live  # optional: real Gemini calls
 cd frontend && npm run build
+python evaluation/evaluate_retrieval.py                    # retrieval metrics, no LLM
+python evaluation/evaluate_answers.py --delay 3            # end-to-end metrics (uses Gemini)
 ```
+
+## Repository layout
+
+```
+backend/app/     api/routes (thin HTTP), services/ (pipeline), prompts/, schemas/ (API contract), core/ (config, errors)
+backend/tests/   pytest suite
+frontend/src/    React UI
+data/            sample_documents/ (NDT PDFs + SOURCES.md), evaluation/questions.json
+evaluation/      metric functions and evaluation scripts; results/ is generated
+docs/            architecture, evaluation, technical concepts, API, demo script
+```
+
+## Documentation
+
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — design decisions with measured evidence
+- [docs/EVALUATION.md](docs/EVALUATION.md) — method, results, error analysis, limitations
+- [docs/TECHNICAL_CONCEPTS.md](docs/TECHNICAL_CONCEPTS.md) — the math and the reasoning behind each component
+- [docs/API_DOCUMENTATION.md](docs/API_DOCUMENTATION.md) — endpoints and response format
+- [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) — demo walkthrough and pre-demo checklist
+
+## Sample documents
+
+Five public NDT documents (NASA, FAA, IAEA); sources in
+[data/sample_documents/SOURCES.md](data/sample_documents/SOURCES.md). The IAEA PDF is not
+committed (© IAEA); download it from the link there.
 
 ## AI tools used
 
-Development was assisted by Claude Code (Anthropic) and Google Antigravity. Answers at runtime are
-generated by Google Gemini.
+Development was assisted by **Claude Code** (Anthropic) and **Google Antigravity**. At runtime,
+answers and verification are generated by **Google Gemini**. All design decisions, test results
+and evaluation numbers were reviewed and reproduced locally.

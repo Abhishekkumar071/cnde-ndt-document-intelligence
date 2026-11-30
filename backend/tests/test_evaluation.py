@@ -41,6 +41,12 @@ def test_correct_answer_requires_answered_status():
     assert not is_correct_answer("answered", "At least 80 percent.", facts)
 
 
+def test_forbidden_fact_makes_answer_incorrect():
+    facts, forbidden = [["ferromagnetic"]], ["porous"]
+    assert is_correct_answer("answered", "Only ferromagnetic materials.", facts, forbidden)
+    assert not is_correct_answer("answered", "Only ferromagnetic; not for porous material.", facts, forbidden)
+
+
 def test_first_hit_rank_and_hit_at_k():
     expected = [{"file_name": "a.pdf", "page": 3}, {"file_name": "b.pdf", "page": 1}]
     assert first_hit_rank([("x.pdf", 1), ("b.pdf", 1), ("a.pdf", 3)], expected) == 2
@@ -80,8 +86,10 @@ def test_answerable_questions_have_valid_sources_and_facts(q):
     for group in q["key_facts"]:
         for alt in group:
             re.compile(alt)
-    assert is_correct_answer("answered", q["expected_answer"], q["key_facts"]), (
-        "the reference answer must satisfy its own key facts"
+    for alt in q.get("forbidden_facts", []):
+        re.compile(alt)
+    assert is_correct_answer("answered", q["expected_answer"], q["key_facts"], q.get("forbidden_facts", [])), (
+        "the reference answer must satisfy its own key facts and contain no forbidden fact"
     )
 
 

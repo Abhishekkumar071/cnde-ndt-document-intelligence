@@ -58,7 +58,7 @@ question ──► embedding_service ──► retrieval_service: top-k chunks +
 | Text normalization | Join visual line wraps, keep paragraphs and bullets, collapse dot leaders | Table-of-contents leaders (`......`) tokenize as one token per dot; before collapsing them, 10 TOC chunks reached up to 628 tokens. |
 | Embedding model | all-MiniLM-L6-v2 (384-d) | Fast on CPU, already cached locally, strong on semantic similarity benchmarks for its size. |
 | Similarity | Cosine on L2-normalized vectors | Measures direction (meaning), not length; for unit vectors cosine = dot product. |
-| Top-k | 5 | Enough recall for multi-part questions; few enough that the prompt stays focused. To be checked with retrieval hit-rate at k = 1, 3, 5. |
+| Top-k | **10** (was 5) | Chosen from the Phase 9 evaluation: the answer text was in the retrieved context for 62 % of questions at k = 5 vs 94 % at k = 10; answer accuracy 56 % → 75 %, unanswerable still 4/4 declined, +0.3 s latency. **Cost:** answers with a neighbouring method's content rose from 0/9 to 2/15 (not caught by verification), and ~2× prompt tokens. k = 5 is the conservative setting. |
 | Refusal | Two layers: retrieval gate + `NOT_FOUND` option in the prompt | The gate refuses cheaply on clearly off-topic questions; the prompt catches on-topic questions whose specific answer is absent. |
 | Verification | Independent second LLM call (judge) with structured JSON output | Checks each claim in the answer against the passages. Similarity alone cannot detect a wrong number or an unsupported detail. |
 | Failure mode | Fail closed | If verification errors or returns invalid output, label **Not fully supported**. |
@@ -144,8 +144,8 @@ not an evaluation; Phase 9 measures it on the test set.
 ## 8. Evaluation (Phase 9)
 
 Full method, results and error analysis: [EVALUATION.md](EVALUATION.md). Headline (k = 5 → 10):
-answer accuracy 56 % → 81 %, unanswerable correctly declined 4/4 in both, answer-in-context
-62 % → 94 %. One hallucination (method misattribution) passed verification at k = 10.
+answer accuracy 56 % → 75 %, unanswerable correctly declined 4/4 in both, answer-in-context
+62 % → 94 %, answers with misattributed content 0/9 → 2/15 (both passed verification).
 
 `data/evaluation/questions.json`: 20 questions, each with expected answer, expected source
 (file + page), key-fact patterns and an `answerable` flag; 4 unanswerable.

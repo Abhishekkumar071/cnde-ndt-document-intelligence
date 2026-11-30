@@ -28,7 +28,7 @@ def test_health_returns_ok_and_config(client):
     assert body["status"] == "ok"
     assert body["llm_configured"] is True
     assert body["chunk_size"] == 800
-    assert body["top_k"] == 5
+    assert body["top_k"] == 10
 
 
 def test_health_never_exposes_api_key(client):
